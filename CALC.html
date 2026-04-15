@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Calculator</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f0f0f0;
+      font-family: Arial, sans-serif;
+    }
+
+    .calc {
+      background: #fff;
+      border-radius: 16px;
+      padding: 20px;
+      width: 300px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    }
+
+    .display {
+      background: #f7f7f7;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      text-align: right;
+    }
+
+    .display .expr {
+      font-size: 13px;
+      color: #999;
+      min-height: 18px;
+    }
+
+    .display .val {
+      font-size: 32px;
+      font-weight: 500;
+      color: #111;
+      word-break: break-all;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    button {
+      background: #f0f0f0;
+      border: none;
+      border-radius: 10px;
+      font-size: 18px;
+      height: 58px;
+      cursor: pointer;
+      color: #111;
+      transition: background 0.1s;
+    }
+
+    button:hover { background: #e0e0e0; }
+    button:active { transform: scale(0.96); }
+
+    .btn-op  { color: #1D9E75; font-weight: 600; }
+    .btn-eq  { background: #1D9E75; color: #fff; font-weight: 600; }
+    .btn-eq:hover { background: #0F6E56; }
+    .btn-clear { color: #E24B4A; font-weight: 600; }
+    .span2 { grid-column: span 2; }
+  </style>
+</head>
+<body>
+
+<div class="calc">
+  <div class="display">
+    <div class="expr" id="expr"></div>
+    <div class="val" id="val">0</div>
+  </div>
+  <div class="grid">
+    <button class="btn-clear" onclick="clearAll()">AC</button>
+    <button class="btn-op"    onclick="toggleSign()">+/−</button>
+    <button class="btn-op"    onclick="percent()">%</button>
+    <button class="btn-op"    onclick="op('/')">÷</button>
+
+    <button onclick="num('7')">7</button>
+    <button onclick="num('8')">8</button>
+    <button onclick="num('9')">9</button>
+    <button class="btn-op" onclick="op('*')">×</button>
+
+    <button onclick="num('4')">4</button>
+    <button onclick="num('5')">5</button>
+    <button onclick="num('6')">6</button>
+    <button class="btn-op" onclick="op('-')">−</button>
+
+    <button onclick="num('1')">1</button>
+    <button onclick="num('2')">2</button>
+    <button onclick="num('3')">3</button>
+    <button class="btn-op" onclick="op('+')">+</button>
+
+    <button class="span2" onclick="num('0')">0</button>
+    <button onclick="dot()">.</button>
+    <button class="btn-eq" onclick="calc()">=</button>
+  </div>
+</div>
+
+<script>
+  let cur = '0', prev = '', operator = '', justCalc = false;
+
+  const valEl  = document.getElementById('val');
+  const exprEl = document.getElementById('expr');
+
+  function update() { valEl.textContent = cur; }
+
+  function num(n) {
+    if (justCalc) { cur = n; justCalc = false; }
+    else cur = cur === '0' ? n : cur + n;
+    update();
+  }
+
+  function dot() {
+    if (justCalc) { cur = '0.'; justCalc = false; update(); return; }
+    if (!cur.includes('.')) cur += '.';
+    update();
+  }
+
+  function op(o) {
+    if (prev && operator && !justCalc) calc(true);
+    prev = cur;
+    operator = o;
+    justCalc = true;
+    const sym = { '+':'+', '-':'−', '*':'×', '/':'÷' }[o];
+    exprEl.textContent = prev + ' ' + sym;
+  }
+
+  function calc(chain) {
+    if (!operator || !prev) return;
+    const a = parseFloat(prev), b = parseFloat(cur);
+    let r;
+    if (operator === '+') r = a + b;
+    else if (operator === '-') r = a - b;
+    else if (operator === '*') r = a * b;
+    else if (operator === '/') r = b === 0 ? 'Error' : a / b;
+    if (!chain) {
+      exprEl.textContent = prev + ' ' + ({ '+':'+', '-':'−', '*':'×', '/':'÷' }[operator]) + ' ' + cur + ' =';
+      operator = ''; prev = '';
+    }
+    cur = r === 'Error' ? 'Error' : parseFloat(r.toFixed(10)).toString();
+    justCalc = true;
+    update();
+  }
+
+  function clearAll() {
+    cur = '0'; prev = ''; operator = ''; justCalc = false;
+    exprEl.textContent = ''; update();
+  }
+
+  function toggleSign() {
+    if (cur !== '0' && cur !== 'Error') {
+      cur = cur.startsWith('-') ? cur.slice(1) : '-' + cur;
+      update();
+    }
+  }
+
+  function percent() {
+    cur = (parseFloat(cur) / 100).toString();
+    update();
+  }
+</script>
+
+</body>
+</html>
