@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Calculator Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+  :root {
+    --bg:        #0d0f1a;
+    --panel:     #13162a;
+    --calc-bg:   #181b2e;
+    --display:   #0a0c18;
+    --neon:      #00f5d4;
+    --neon2:     #f700ff;
+    --neon3:     #ffe600;
+    --op-bg:     #1e1040;
+    --op-color:  #a78bfa;
+    --eq-bg:     linear-gradient(135deg,#00f5d4,#0099ff);
+    --btn-bg:    #1e2240;
+    --btn-hover: #2a2f5a;
+    --text:      #e0e8ff;
+    --muted:     #5a6080;
+    --border:    #2a3060;
+    --history-bg:#10132080;
+    --shadow:    0 0 30px #00f5d430;
+  }
+
+  body {
+    min-height: 100vh;
+    background: var(--bg);
+    background-image:
+      radial-gradient(ellipse at 20% 50%, #0d103a 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 20%, #1a0d2e 0%, transparent 50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--text);
+    padding: 20px;
+  }
+
+  /* Grid Layout */
+  .wrapper {
+    display: grid;
+    grid-template-columns: 300px 240px;
+    gap: 16px;
+    animation: fadeIn 0.6s ease both;
+  }
+
+  @keyframes fadeIn { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:translateY(0)} }
+
+  /* ── CALCULATOR ── */
+  .calc {
+    background: var(--calc-bg);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: var(--shadow), inset 0 1px 0 #ffffff0a;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .calc::before {
+    content:'';
+    position:absolute;
+    top:-60px; left:-60px;
+    width:180px; height:180px;
+    background: radial-gradient(circle, #00f5d415 0%, transparent 70%);
+    pointer-events:none;
+  }
+
+  /* Title */
+  .title {
+    font-family:'Orbitron',monospace;
+    font-size:11px;
+    letter-spacing:3px;
+    color: var(--neon);
+    text-align:center;
+    margin-bottom:14px;
+    opacity:0.7;
+    text-transform:uppercase;
+  }
+
+  /* Display */
+  .display {
+    background: var(--display);
+    border: 1px solid #00f5d422;
+    border-radius: 12px;
+    padding: 14px 16px 12px;
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: inset 0 0 20px #00000060;
+  }
+
+  .display::after {
+    content:'';
+    position:absolute;
+    top:0; left:0; right:0;
+    height:1px;
+    background: linear-gradient(90deg, transparent, #00f5d440, transparent);
+  }
+
+  .expr {
+    font-size: 12px;
+    color: var(--muted);
+    min-height: 18px;
+    text-align: right;
+    letter-spacing: 1px;
+  }
+
+  .val {
+    font-family: 'Orbitron', monospace;
+    font-size: 36px;
+    font-weight: 700;
+    color: var(--neon);
+    text-align: right;
+    letter-spacing: 2px;
+    text-shadow: 0 0 20px #00f5d460, 0 0 40px #00f5d420;
+    transition: all 0.1s;
+    word-break: break-all;
+    line-height: 1.2;
+  }
+
+  .val.pop {
+    animation: pop 0.15s ease;
+  }
+
+  @keyframes pop {
+    0%  { transform:scale(1.04); }
+    100%{ transform:scale(1); }
+  }
+
+  /* Keyboard hint */
+  .kbd-hint {
+    font-size:10px;
+    color: var(--muted);
+    text-align:center;
+    margin-bottom:12px;
+    letter-spacing:1px;
+  }
+  .kbd-hint span {
+    background:#1e2240;
+    border:1px solid var(--border);
+    border-radius:4px;
+    padding:1px 5px;
+    font-size:10px;
+  }
+
+  /* Button Grid */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+
+  button {
+    background: var(--btn-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 17px;
+    height: 54px;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s, box-shadow 0.15s;
+    outline: none;
+  }
+
+  button::after {
+    content:'';
+    position:absolute;
+    inset:0;
+    background: radial-gradient(circle at var(--rx,50%) var(--ry,50%), #ffffff18 0%, transparent 60%);
+    opacity:0;
+    transition: opacity 0.2s;
+  }
+
+  button:hover {
+    background: var(--btn-hover);
+    border-color: #3a4080;
+    box-shadow: 0 0 12px #00f5d415;
+  }
+
+  button:hover::after { opacity:1; }
+
+  button:active {
+    transform: scale(0.94);
+    box-shadow: 0 0 20px #00f5d430;
+  }
+
+  button.pressed {
+    animation: btnPress 0.18s ease;
+  }
+
+  @keyframes btnPress {
+    0%  { transform:scale(0.92); box-shadow:0 0 22px #00f5d440; }
+    100%{ transform:scale(1); }
+  }
+
+  .btn-op {
+    color: var(--op-color);
+    background: var(--op-bg);
+    border-color: #4a3080;
+    font-size:20px;
+  }
+
+  .btn-op:hover { border-color:#7a50d0; box-shadow:0 0 12px #a78bfa30; }
+
+  .btn-eq {
+    background: linear-gradient(135deg,#00f5d4,#0099ff);
+    color: #0a0c18;
+    font-weight: 700;
+    font-size: 20px;
+    border: none;
+    box-shadow: 0 0 18px #00f5d440;
+    font-family:'Orbitron',monospace;
+  }
+
+  .btn-eq:hover { box-shadow:0 0 30px #00f5d470; filter:brightness(1.1); }
+
+  .btn-clear {
+    color: #ff4d6d;
+    background: #2a0f1a;
+    border-color: #5a1f30;
+  }
+
+  .btn-clear:hover { border-color:#ff4d6d; box-shadow:0 0 12px #ff4d6d30; }
+
+  .btn-special { color: var(--neon3); background:#1e1a10; border-color:#4a4010; }
+  .btn-special:hover { border-color:var(--neon3); box-shadow:0 0 12px #ffe60030; }
+
+  .span2 { grid-column:span 2; }
+
+  /* ── HISTORY PANEL ── */
+  .history {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--shadow);
+    animation: fadeIn 0.6s 0.1s ease both;
+  }
+
+  .hist-title {
+    font-family:'Orbitron',monospace;
+    font-size:10px;
+    letter-spacing:3px;
+    color: var(--neon2);
+    text-align:center;
+    margin-bottom:12px;
+    opacity:0.7;
+    text-transform:uppercase;
+  }
+
+  .hist-list {
+    flex:1;
+    overflow-y:auto;
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    max-height:420px;
+  }
+
+  .hist-list::-webkit-scrollbar { width:4px; }
+  .hist-list::-webkit-scrollbar-track { background:transparent; }
+  .hist-list::-webkit-scrollbar-thumb { background:#2a3060; border-radius:2px; }
+
+  .hist-item {
+    background: var(--history-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    animation: slideIn 0.2s ease both;
+  }
+
+  @keyframes slideIn {
+    from { opacity:0; transform:translateX(12px); }
+    to   { opacity:1; transform:translateX(0); }
+  }
+
+  .hist-item:hover {
+    border-color: var(--neon2);
+    background: #1e0f2e;
+  }
+
+  .hist-expr { font-size:11px; color:var(--muted); }
+  .hist-result {
+    font-family:'Orbitron',monospace;
+    font-size:16px;
+    color: var(--neon2);
+    text-shadow: 0 0 10px #f700ff40;
+  }
+
+  .hist-empty {
+    font-size:12px;
+    color:var(--muted);
+    text-align:center;
+    margin-top:40px;
+    line-height:1.8;
+  }
+
+  .clear-hist {
+    margin-top:10px;
+    background:transparent;
+    border:1px solid var(--border);
+    border-radius:8px;
+    color:var(--muted);
+    font-family:'Share Tech Mono',monospace;
+    font-size:11px;
+    height:32px;
+    cursor:pointer;
+    letter-spacing:1px;
+    transition: border-color 0.15s, color 0.15s;
+  }
+
+  .clear-hist:hover { border-color:#ff4d6d; color:#ff4d6d; }
+
+  /* Keyboard active highlight */
+  button.kbd-active {
+    background: #2a3060;
+    border-color: var(--neon);
+    box-shadow: 0 0 18px #00f5d450;
+  }
+
+  /* Responsive */
+  @media(max-width:580px){
+    .wrapper { grid-template-columns:1fr; }
+    .history { order:-1; }
+    .hist-list { max-height:160px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrapper">
+  <!-- CALCULATOR -->
+  <div class="calc">
+    <div class="title">◈ CALC PRO ◈</div>
+    <div class="display">
+      <div class="expr" id="expr"></div>
+      <div class="val" id="val">0</div>
+    </div>
+    <div class="kbd-hint">keyboard: <span>0-9</span> <span>+ - * /</span> <span>Enter</span> <span>Esc</span></div>
+    <div class="grid">
+      <button class="btn-clear"    id="b-ac"  onclick="clearAll()">AC</button>
+      <button class="btn-special"  id="b-sgn" onclick="toggleSign()">+/−</button>
+      <button class="btn-special"  id="b-pct" onclick="percent()">%</button>
+      <button class="btn-op"       id="b-div" onclick="op('/')">÷</button>
+
+      <button id="b-7" onclick="num('7')">7</button>
+      <button id="b-8" onclick="num('8')">8</button>
+      <button id="b-9" onclick="num('9')">9</button>
+      <button class="btn-op" id="b-mul" onclick="op('*')">×</button>
+
+      <button id="b-4" onclick="num('4')">4</button>
+      <button id="b-5" onclick="num('5')">5</button>
+      <button id="b-6" onclick="num('6')">6</button>
+      <button class="btn-op" id="b-sub" onclick="op('-')">−</button>
+
+      <button id="b-1" onclick="num('1')">1</button>
+      <button id="b-2" onclick="num('2')">2</button>
+      <button id="b-3" onclick="num('3')">3</button>
+      <button class="btn-op" id="b-add" onclick="op('+')">+</button>
+
+      <button class="span2" id="b-0" onclick="num('0')">0</button>
+      <button id="b-dot" onclick="dot()">.</button>
+      <button class="btn-eq" id="b-eq" onclick="calc()">=</button>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="history">
+    <div class="hist-title">◈ History ◈</div>
+    <div class="hist-list" id="histList">
+      <div class="hist-empty" id="histEmpty">No calculations yet.<br>Start typing!</div>
+    </div>
+    <button class="clear-hist" onclick="clearHistory()">CLEAR HISTORY</button>
+  </div>
+</div>
+
+<script>
+  let cur = '0', prev = '', operator = '', justCalc = false;
+  let history = [];
+
+  const valEl  = document.getElementById('val');
+  const exprEl = document.getElementById('expr');
+  const histList = document.getElementById('histList');
+  const histEmpty = document.getElementById('histEmpty');
+
+  function update(anim) {
+    valEl.textContent = cur;
+    if (anim) {
+      valEl.classList.remove('pop');
+      void valEl.offsetWidth;
+      valEl.classList.add('pop');
+    }
+  }
+
+  function num(n) {
+    if (justCalc) { cur = n; justCalc = false; }
+    else { if (cur.length > 13) return; cur = cur === '0' ? n : cur + n; }
+    update(true);
+  }
+
+  function dot() {
+    if (justCalc) { cur = '0.'; justCalc = false; update(); return; }
+    if (!cur.includes('.')) cur += '.';
+    update();
+  }
+
+  function op(o) {
+    if (prev && operator && !justCalc) calc(true);
+    prev = cur; operator = o; justCalc = true;
+    const sym = {'+':'+','-':'−','*':'×','/':'÷'}[o];
+    exprEl.textContent = prev + ' ' + sym;
+  }
+
+  function calc(chain) {
+    if (!operator || !prev) return;
+    const a = parseFloat(prev), b = parseFloat(cur);
+    let r;
+    if (operator === '+') r = a + b;
+    else if (operator === '-') r = a - b;
+    else if (operator === '*') r = a * b;
+    else if (operator === '/') r = b === 0 ? 'Error' : a / b;
+
+    const symMap = {'+':'+','-':'−','*':'×','/':'÷'};
+    const fullExpr = prev + ' ' + symMap[operator] + ' ' + cur;
+
+    if (!chain) {
+      exprEl.textContent = fullExpr + ' =';
+      const result = r === 'Error' ? 'Error' : parseFloat(r.toFixed(10)).toString();
+      addHistory(fullExpr, result);
+      operator = ''; prev = '';
+    }
+
+    cur = r === 'Error' ? 'Error' : parseFloat(r.toFixed(10)).toString();
+    justCalc = true;
+    update(true);
+  }
+
+  function clearAll() {
+    cur='0'; prev=''; operator=''; justCalc=false;
+    exprEl.textContent=''; update(true);
+  }
+
+  function toggleSign() {
+    if (cur !== '0' && cur !== 'Error') {
+      cur = cur.startsWith('-') ? cur.slice(1) : '-' + cur;
+      update(true);
+    }
+  }
+
+  function percent() {
+    cur = (parseFloat(cur) / 100).toString();
+    update(true);
+  }
+
+  // ── History ──
+  function addHistory(expr, result) {
+    history.unshift({ expr, result });
+    renderHistory();
+  }
+
+  function renderHistory() {
+    histEmpty.style.display = history.length ? 'none' : 'block';
+    const existing = histList.querySelectorAll('.hist-item');
+    existing.forEach(el => el.remove());
+    history.slice(0,30).forEach(h => {
+      const item = document.createElement('div');
+      item.className = 'hist-item';
+      item.innerHTML = `<div class="hist-expr">${h.expr}</div><div class="hist-result">${h.result}</div>`;
+      item.onclick = () => { cur = h.result; justCalc = true; update(true); };
+      histList.insertBefore(item, histEmpty.nextSibling || null);
+      histList.insertBefore(item, histEmpty);
+    });
+  }
+
+  function clearHistory() {
+    history = [];
+    renderHistory();
+  }
+
+  // ── Keyboard ──
+  const keyMap = {
+    '0':'b-0','1':'b-1','2':'b-2','3':'b-3','4':'b-4',
+    '5':'b-5','6':'b-6','7':'b-7','8':'b-8','9':'b-9',
+    '.':'b-dot',
+    '+':'b-add','-':'b-sub','*':'b-mul','/':'b-div',
+    'Enter':'b-eq','=':'b-eq',
+    'Escape':'b-ac','Backspace':'b-ac',
+    '%':'b-pct'
+  };
+
+  document.addEventListener('keydown', e => {
+    const id = keyMap[e.key];
+    if (!id) return;
+    e.preventDefault();
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    btn.classList.add('kbd-active', 'pressed');
+    btn.click();
+  });
+
+  document.addEventListener('keyup', e => {
+    const id = keyMap[e.key];
+    if (!id) return;
+    const btn = document.getElementById(id);
+    if (btn) btn.classList.remove('kbd-active');
+  });
+
+  // Remove animation class after it plays
+  document.querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('animationend', () => btn.classList.remove('pressed'));
+  });
+
+  // Ripple effect on click
+  document.querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('mousemove', e => {
+      const r = btn.getBoundingClientRect();
+      btn.style.setProperty('--rx', ((e.clientX-r.left)/r.width*100)+'%');
+      btn.style.setProperty('--ry', ((e.clientY-r.top)/r.height*100)+'%');
+    });
+  });
+</script>
+</body>
+</html>
